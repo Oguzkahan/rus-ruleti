@@ -194,7 +194,6 @@ html[data-theme=xmas] .d-xmas,html[data-theme=hallo] .d-hallo,html[data-theme=su
 <p>Oyunu odayı kuran seçer; katılan kişi kodu girince aynı oyuna geçer.</p>
 <div class="lbl">Tema<div class="seg grid" role="group" aria-label="Tema"><button type="button" data-t="classic" aria-pressed="true">🎯 Klasik</button><button type="button" data-t="xmas" aria-pressed="false">🎄 Yılbaşı</button><button type="button" data-t="hallo" aria-pressed="false">🎃 Halloween</button><button type="button" data-t="summer" aria-pressed="false">🌴 Yaz</button></div></div>
 <div class="row2"><button class="go" id="mk">Oda kur</button></div>
-<div class="row2"><button class="go" id="bot">🤖 Bota karşı (test · Gin Rummy)</button></div>
 <div class="row2"><input id="cd" maxlength="6" placeholder="Oda kodu" autocapitalize="characters" autocomplete="off"><button class="go" id="jn">Katıl</button></div>
 <div class="saved" id="wait"></div></div></div>
 <script>
@@ -356,9 +355,9 @@ function gc(id,rv){var r=id>>2,f=['A','2','3','4','5','6','7','8','9','10','J','
  b.className='card'+(red?' r':'')+(rv?' rc':'');b.innerHTML='<u class="cn tl">'+c+'</u><span class="cm">'+(f==='A'?'<em class="ace">'+s+'</em>':'<b class="face">'+f+'</b><em class="pip">'+s+'</em>')+'</span><u class="cn br">'+c+'</u>';return b}
 function rp(){G.game==='g'?gpush():push()}
 function gv(s){return {g:1,v:G.v,you:s,names:G.names,hand:G.hands[s],on:G.hands[1-s].length,top:G.disc.length?G.disc[G.disc.length-1]:-1,sn:G.stock.length,turn:G.turn,ph:G.ph,sc:G.sc,res:G.res,tk:G.tk,over:G.over,w:G.w,dealt:G.dealt}}
-function gpush(){G.v++;grender(gv(0));if(G.bot){clearTimeout(gbt);gbt=setTimeout(gbot,900)}else if(G.names[1])tx({t:'v',to:1,view:gv(1)})}
+function gpush(){G.v++;grender(gv(0));if(G.names[1])tx({t:'v',to:1,view:gv(1)})}
 function gDeal(f){var d=sh(Array.apply(null,Array(52)).map(function(_,i){return i}));G.hands=[d.slice(0,10),d.slice(10,20)];G.disc=[d[20]];G.stock=d.slice(21);G.turn=G.first=f;G.ph='draw';G.res=null;G.tk=-1;G.dealt++;gpush()}
-function gStart(){G={game:'g',names:G.names,hands:[[],[]],stock:[],disc:[],turn:0,first:0,ph:'draw',sc:[0,0],over:0,w:-1,res:null,tk:-1,dealt:G.dealt||0,v:G.v||0,bot:G.bot};gDeal(Math.floor(Math.random()*2))}
+function gStart(){G={game:'g',names:G.names,hands:[[],[]],stock:[],disc:[],turn:0,first:0,ph:'draw',sc:[0,0],over:0,w:-1,res:null,tk:-1,dealt:G.dealt||0,v:G.v||0};gDeal(Math.floor(Math.random()*2))}
 function gDraw(){G.res={draw:1,h:[G.hands[0],G.hands[1]]};G.ph='show';gpush()}
 function gEnd(k){G.w=k;G.res={w:k,h:[G.hands[0],G.hands[1]]};G.ph='show';gpush()}
 function gact(s,m){var h=G.hands[s],i,r;
@@ -418,11 +417,6 @@ $('gKn').onclick=function(){if(V&&V.g&&V.turn===V.you&&V.ph==='disc'){garm=!garm
 $('gNx').onclick=function(){send({a:'nx'})};
 $('gl').onclick=function(){if(confirm('Oyundan çıkılsın mı?'))location.reload()};
 window.addEventListener('resize',function(){if(V&&V.g)grender(V)});
-var gbt=0;
-function gbot(){if(!G||!G.bot||G.game!=='g'||G.turn!==1)return;var h=G.hands[1],i,x,d,b=-1,bd=999;
- if(G.ph==='draw'){var t=G.disc[G.disc.length-1];gact(1,{a:t>=0&&ml(h.concat([t])).some(function(m){return m.indexOf(t)>=0})?'dd':'ds'})}
- else if(G.ph==='disc'){for(i=0;i<h.length;i++){x=h[i];if(x===G.tk)continue;d=bm(h.filter(function(y){return y!==x})).d;if(d<bd||(d===bd&&dwv(x)>dwv(b))){bd=d;b=x}}gact(1,{a:bd===0?'kn':'dc',id:b})}}
-$('bot').onclick=function(){myName=($('nm').value.trim()||'Oyuncu').slice(0,12);room='BOT';seat=0;G={game:mode==='g'?'g':'g',names:[myName,'Bot'],dealt:0,v:0,bot:1};gStart()};
 /* ---- ses, his, efekt ---- */
 var hold=0,bk='',ht=0,btm=0,lastPk='',lastRd=0,AC=null,mute=false;
 function ac(){try{if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}return AC}
