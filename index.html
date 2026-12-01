@@ -294,16 +294,31 @@ function sh(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1
 function nG(){return {b:Math.floor(Math.random()*6),p:0}}
 /* ---- ağ: BroadcastChannel (aynı cihaz) + ntfy.sh (internet) ---- */
 var peer=null,pc=null,dcOpen=false,lastT=0,rtry=0,qc=[],ICE=[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'}];
-function net(){var e=$('net');if(!e||seat<0)return;e.style.display='block';e.textContent=dcOpen?'⚡ Direkt bağlantı':es&&es.readyState===1?'🌐 Sunucu üzerinden':'⏳ Bağlanıyor…'}
-function tx(m){m.id=m.id||Math.random().toString(36).slice(2);m.fr=cid;var s=JSON.stringify(m);seen[m.id]=1;
+var MQ=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081','wss://mqtt.eclipseprojects.io:443/mqtt'],mq=[],nws=null;
+function net(){var e=$('net');if(!e||seat<0)return;var n=mq.filter(function(b){return b.ok}).length+(es&&es.readyState===1?1:0)+(nws&&nws.readyState===1?1:0);e.style.display='block';e.textContent=dcOpen?'⚡ Direkt bağlantı':n?'🌐 Bağlı ('+n+' kanal)':'⏳ Bağlanıyor…'}
+function mev(n){var a=[],b;do{b=n%128;n=Math.floor(n/128);a.push(n?b|128:b)}while(n);return a}
+function mst(s){var u=Array.from(new TextEncoder().encode(s));return [u.length>>8,u.length&255].concat(u)}
+function mpk(h,b){return new Uint8Array([h].concat(mev(b.length),b))}
+function mcon(b){var w;try{w=b.ws=new WebSocket(b.u,'mqtt')}catch(e){return}w.binaryType='arraybuffer';b.buf=[];b.ok=0;
+ w.onopen=function(){w.send(mpk(16,[0,4,77,81,84,84,4,2,0,30].concat(mst('r'+cid+Math.random().toString(36).slice(2,6)))))};
+ w.onmessage=function(e){b.buf=b.buf.concat(Array.from(new Uint8Array(e.data)));mparse(b,w)};
+ w.onclose=w.onerror=function(){if(b.ws!==w)return;b.ws=null;b.ok=0;clearInterval(b.tm);net();setTimeout(function(){if(room)mcon(b)},b.rb);b.rb=Math.min(b.rb*1.7,12000)}}
+function mparse(b,w){var x=b.buf;while(x.length>1){var i=1,l=0,m=1,c,h=x[0];do{if(i>=x.length)return;c=x[i++];l+=(c&127)*m;m*=128}while(c&128);if(x.length<i+l)return;var t=h>>4,body=x.slice(i,i+l);x=b.buf=x.slice(i+l);
+ if(t===2){if(body[1]!==0){w.close();return}w.send(mpk(130,[0,1].concat(mst('rrg/'+room),[0])))}
+ else if(t===9){b.ok=1;b.rb=1500;net();clearInterval(b.tm);b.tm=setInterval(function(){try{w.send(new Uint8Array([192,0]))}catch(e){}},20000);if(seat===1)tx({t:'sync',n:myName})}
+ else if(t===3){var tl=(body[0]<<8)|body[1],o=2+tl+(((h>>1)&3)?2:0);try{rx(new TextDecoder().decode(new Uint8Array(body.slice(o))))}catch(e){}}}}
+function wsn(){if(nws){try{nws.close()}catch(e){}}try{var w=nws=new WebSocket('wss://ntfy.sh/rr-'+room+'/ws?since='+(lastT||'20s'));w.onmessage=function(e){try{var d=JSON.parse(e.data);if(d.time)lastT=d.time;if(d.event==='message')rx(d.message)}catch(x){}};w.onopen=function(){net();if(seat===1)tx({t:'sync',n:myName})};w.onclose=function(){if(nws===w)setTimeout(wsn,3000)}}catch(e){}}
+function tx(m){m.id=m.id||Math.random().toString(36).slice(2);m.fr=cid;var s=JSON.stringify(m),any=0;seen[m.id]=1;
  if(dcOpen&&m.t!=='sig'){try{peer.send(s);return}catch(e){}}
- try{if(bc)bc.postMessage(s)}catch(e){}if(pq.length<40)post(s)}
+ try{if(bc)bc.postMessage(s)}catch(e){}
+ if(mq.length){var k=mpk(48,mst('rrg/'+room).concat(Array.from(new TextEncoder().encode(s))));mq.forEach(function(b){if(b.ok){any=1;try{b.ws.send(k)}catch(e){}}})}
+ if(!any&&pq.length<40)post(s)}
 function rx(s){var m;try{m=JSON.parse(s)}catch(e){return}if(!m||seen[m.id]||m.fr===cid)return;seen[m.id]=1;if(m.t==='sig')sig(m);else onMsg(m)}
 function sse(){try{if(es)es.close();es=new EventSource('https://ntfy.sh/rr-'+room+'/sse?since='+(lastT||'20s'));
  es.onmessage=function(e){try{var d=JSON.parse(e.data);if(d.time)lastT=d.time;if(d.event==='message')rx(d.message)}catch(x){}};
  es.onopen=function(){rb=1200;net();if(seat===1)tx({t:'sync',n:myName})};
  es.onerror=function(){net();try{es.close()}catch(x){}setTimeout(sse,rb);rb=Math.min(rb*1.6,10000)}}catch(e){}}
-function conn(){try{bc=window.BroadcastChannel?new BroadcastChannel('rr-'+room):null;if(bc)bc.onmessage=function(e){rx(e.data)}}catch(e){}sse()}
+function conn(){try{bc=window.BroadcastChannel?new BroadcastChannel('rr-'+room):null;if(bc)bc.onmessage=function(e){rx(e.data)}}catch(e){}sse();wsn();mq=MQ.map(function(u){return {u:u,ws:null,ok:0,rb:1500,buf:[],tm:0}});mq.forEach(mcon)}
 function rtcOpen(c){peer=c;c.onopen=function(){dcOpen=true;net();if(seat===1)tx({t:'sync',n:myName})};c.onclose=function(){if(peer===c){dcOpen=false;peer=null;net()}};c.onmessage=function(e){rx(e.data)}}
 function mkpc(){if(pc){try{pc.close()}catch(e){}}dcOpen=false;peer=null;qc=[];var p=pc=new RTCPeerConnection({iceServers:ICE});
  p.onconnectionstatechange=function(){if(pc===p&&(p.connectionState==='failed'||p.connectionState==='closed')){dcOpen=false;peer=null;net()}};
